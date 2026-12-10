@@ -1,5 +1,5 @@
 # Build everything:   docker buildx bake --load publish
-# Build one image:    docker buildx bake --load dev-alpine
+# Build one image:    docker buildx bake --load dev-debian
 # Child images say `FROM parent`; `contexts` below decides what `parent` is.
 
 variable "REGISTRY" { default = "ghcr.io/jamesjnadeau/hermes-workers" }
@@ -26,11 +26,6 @@ target "default-debian" {
   tags     = tags("default", "debian")
 }
 
-target "default-alpine" {
-  inherits = ["_common"]
-  context  = "images/default/alpine"
-  tags     = tags("default", "alpine")
-}
 
 target "dev-debian" {
   inherits = ["_common"]
@@ -39,16 +34,10 @@ target "dev-debian" {
   tags     = tags("dev", "debian")
 }
 
-target "dev-alpine" {
-  inherits = ["_common"]
-  context  = "images/dev/alpine"
-  contexts = { parent = "target:default-alpine" }
-  tags     = tags("dev", "alpine")
-}
 
 # Everything CI pushes to the registry.
 group "publish" {
-  targets = ["default-debian", "default-alpine", "dev-debian", "dev-alpine"]
+  targets = ["default-debian", "dev-debian"]
 }
 
 # Playdate: built locally only, never pushed (Panic's SDK license forbids redistribution).
@@ -67,5 +56,5 @@ target "playdate-debian" {
 
 # What CI builds and tests (publish + playdate without the SDK).
 group "ci" {
-  targets = ["default-debian", "default-alpine", "dev-debian", "dev-alpine", "playdate-debian"]
+  targets = ["default-debian", "dev-debian", "playdate-debian"]
 }

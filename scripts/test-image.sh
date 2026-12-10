@@ -4,7 +4,7 @@
 # the flags Hermes's docker backend uses (caps dropped, no-new-privileges, tmpfs over
 # /tmp /run /home /root) in a login shell like Hermes's, as root and as uid 1000.
 #
-#   scripts/test-image.sh <image>-<distro>       e.g. scripts/test-image.sh dev-alpine
+#   scripts/test-image.sh <image>-<distro>       e.g. scripts/test-image.sh dev-debian
 #
 # Env: REGISTRY (default ghcr.io/jamesjnadeau/hermes-workers), EXPECT_SDK (passed through).
 set -euo pipefail

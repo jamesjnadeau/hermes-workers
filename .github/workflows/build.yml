@@ -8,7 +8,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "17 6 * * 1"   # weekly: pick up new Nous / nikolaik / Alpine base images
+    - cron: "17 6 * * 1"   # weekly: pick up new Nous base images
   workflow_dispatch:
 
 permissions:
@@ -47,7 +47,7 @@ jobs:
       - name: Test
         shell: bash
         run: |
-          for t in default-debian default-alpine dev-debian dev-alpine; do
+          for t in default-debian dev-debian; do
             scripts/test-image.sh "$t"
           done
           EXPECT_SDK=0 scripts/test-image.sh playdate-debian

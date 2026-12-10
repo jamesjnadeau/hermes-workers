@@ -4,7 +4,7 @@
 . /tests/lib.sh
 
 need python3 pip uv node npm yarn git gh cargo rustc rustup jq rg fd tmux rsync zip \
-     sqlite3 pandoc pdftotext yq shellcheck make cmake sudo
+     sqlite3 pandoc pdftotext yq shellcheck make cmake sudo codegraph
 
 run "yq is mikefarah"      sh -c 'yq --version | grep -q mikefarah'
 run "python is 3.13"       python3 -c 'import sys; assert sys.version_info[:2] == (3, 13)'
@@ -26,5 +26,8 @@ run "XDG_RUNTIME_DIR set"  test "${XDG_RUNTIME_DIR:-}" = /tmp/hermes-runtime
 run "playwright browsers"  test "${PLAYWRIGHT_BROWSERS_PATH:-}" = /opt/playwright
 run "chromium headless"    sh -c 'c=$(ls -d /opt/playwright/chromium-*/chrome-linux*/chrome | head -1); "$c" --headless --no-sandbox --disable-gpu --dump-dom "data:text/html,<title>ok</title>" 2>/dev/null | grep -q "<title>ok</title>"'
 run "no github token"      test -z "${GITHUB_TOKEN:-}${GH_TOKEN:-}"
+
+run "codegraph is pinned"    sh -c 'codegraph --version | grep -qx 1.6.7'
+run "codegraph indexes code" sh -c 'd=$(mktemp -d) && cd "$d" && git init -q . && printf "int answer(void){return 42;}\\nint caller(void){return answer()+1;}\\n" > a.c && codegraph init --local-only --yes >/dev/null 2>&1 && codegraph callers answer | grep -q caller && ! git status --short | grep -q codegraph'
 
 _maybe_finish "$@"

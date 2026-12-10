@@ -8,10 +8,8 @@ job needs. GitHub Actions builds them, tests them and publishes them to GHCR eve
 
 | Image | Built on | Adds | Published |
 |---|---|---|---|
-| `ghcr.io/jamesjnadeau/hermes-workers/default:debian` | `nousresearch/hermes-sandbox:desktop` | gh, Rust (rustup stable + rustfmt, clippy), sqlite3, pandoc, poppler-utils, mikefarah yq, shellcheck, make, cmake | yes |
-| `ghcr.io/jamesjnadeau/hermes-workers/default:alpine` | `nikolaik/python-nodejs:python3.13-nodejs26-alpine` | the Nous sandbox's CLI tools, `pn` user + sudo, uv/pipenv/poetry/yarn, Pillow, system Chromium + Node Playwright, and the same extras as `default:debian` | yes |
+| `ghcr.io/jamesjnadeau/hermes-workers/default:debian` | `nousresearch/hermes-sandbox:desktop` | gh, Rust (rustup stable + rustfmt, clippy), sqlite3, pandoc, poppler-utils, mikefarah yq, shellcheck, make, cmake, [CodeGraph](https://github.com/colbymchenry/codegraph) (pinned, checksum-verified) | yes |
 | `ghcr.io/jamesjnadeau/hermes-workers/dev:debian` | `default:debian` | git authenticates to GitHub through `gh`, using a token from the environment | yes |
-| `ghcr.io/jamesjnadeau/hermes-workers/dev:alpine` | `default:alpine` | same as `dev:debian` | yes |
 | `hermes-workers/playdate:debian` | `dev:debian` | Playdate SDK, `gcc-arm-none-eabi` + newlib, WebKitGTK for the simulator | **no, local build only** ([why](#playdate)) |
 
 All images share these traits:
@@ -33,7 +31,7 @@ Each push gets three tags:
 - `:<distro>-YYYYMMDD`, for rolling back;
 - `:<distro>-<short sha>`, for rolling back.
 
-The images are built for `linux/amd64` only. Sizes: Debian about 4 GB, Alpine about 3.2 GB, playdate about 5.3 GB.
+The images are built for `linux/amd64` only. Sizes: Debian about 4 GB, playdate about 5.3 GB.
 
 ## Using an image from a Hermes profile
 
@@ -74,7 +72,7 @@ has already started keep the old image until they're recreated. To roll back, po
 `docker_image` at a dated tag.
 
 Hermes pulls a missing image itself through the docker socket proxy, so a profile can point
-at an image the host doesn't have yet. This was verified on 2026-11-26 with `default:alpine`.
+at an image the host doesn't have yet. This was verified on 2026-11-26 (with the since-retired `default:alpine`).
 It only pulls when the image is **missing**, so use `docker pull` to refresh a floating tag the
 host already has.
 
@@ -84,13 +82,21 @@ GHCR creates new packages as private. After CI's first push, open each package (
 `dev`) under github.com/jamesjnadeau?tab=packages → Package settings → Change visibility →
 Public. Then the host can pull without `docker login`.
 
-## Alpine notes
+## Why there are no Alpine images
 
-- Alpine has no desktop or computer-use layer. Use Debian for that.
-- Playwright's bundled browsers and the Python `playwright` wheel are glibc-only and don't work on Alpine.
-- The Alpine images ship Alpine's own Chromium at `/usr/bin/chromium` (`CHROME_PATH`) and a global Node `playwright`. Launch Playwright with `executablePath: process.env.CHROME_PATH` and `--no-sandbox`.
-- That Chromium is for scripts the agent writes and runs in the worker. **Hermes's own browser tool doesn't use the worker** unless Hermes's Bot Desktop is placed in the sandbox, and that needs the Debian desktop layer. Otherwise the tool runs Chromium on the Hermes side: the configured cloud browser (in this setup, Browser Use through the Nous tool gateway) or a local Chromium in the Hermes container. Verified on 2026-11-26: a profile on `default:alpine` browsed fine with `browser_exec`. Don't set `browser.executable_path` to `/usr/bin/chromium`. That setting is for the Hermes-side Chromium, and the path doesn't exist there.
-- Use Debian if you want the agent's browser visible on the sandbox desktop (Bot Desktop), or Playwright from Python.
+Alpine variants (`default:alpine`, `dev:alpine`) were retired in December 2026. CodeGraph, the
+code-search tool in these images, bundles a Node runtime built for glibc that doesn't run on
+Alpine's musl, and nothing here needed Alpine. Profiles that used them moved to `default:debian`.
+The last pushed Alpine tags stay in GHCR but are no longer rebuilt.
+
+## CodeGraph
+
+`default:debian` (and so `dev` and `playdate`) has `codegraph` on PATH. Agents learn to use it
+from the `codegraph:codegraph` skill in the
+[hermes-codegraph](https://github.com/jamesjnadeau/hermes-codegraph) Hermes plugin; add the
+plugin to the profile and the one-line `SOUL.md` mention from its README. To bump it, change
+`CODEGRAPH_VERSION` and `CODEGRAPH_SHA256` (the `codegraph-linux-x64.tar.gz` line of the
+release's `SHA256SUMS`) in `images/default/debian/Dockerfile`.
 
 ## Playdate
 
@@ -124,8 +130,8 @@ working.
 
 ```bash
 docker buildx bake --load publish                  # all published images
-docker buildx bake --load dev-alpine               # one image (builds its parents too)
-scripts/test-image.sh dev-alpine                   # test it
+docker buildx bake --load dev-debian               # one image (builds its parents too)
+scripts/test-image.sh dev-debian                   # test it
 ```
 
 `scripts/test-image.sh` checks that the image keeps `sleep infinity` as its command, has no

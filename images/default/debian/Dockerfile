@@ -30,6 +30,23 @@ RUN set -eux; \
     install -m 755 yq_linux_amd64 /usr/local/bin/yq; \
     rm -f yq_linux_amd64 checksums checksums_hashes_order
 
+# CodeGraph: code knowledge graph CLI for agents (they load the codegraph:codegraph skill from
+# the jamesjnadeau/hermes-codegraph Hermes plugin). Release tarball, checksum-pinned; it bundles
+# its own Node runtime, which needs glibc, so there is no Alpine image. Hash: release SHA256SUMS.
+ARG CODEGRAPH_VERSION=v1.6.7
+ARG CODEGRAPH_SHA256=55910bef8053997c5ffd0224e87d6543a498f0ad7ac320458fb33df662217a16
+RUN set -eux; \
+    cd /tmp; \
+    curl -fsSL -o codegraph.tar.gz \
+      "https://github.com/colbymchenry/codegraph/releases/download/${CODEGRAPH_VERSION}/codegraph-linux-x64.tar.gz"; \
+    echo "${CODEGRAPH_SHA256}  codegraph.tar.gz" | sha256sum -c -; \
+    mkdir -p /opt/codegraph/versions; \
+    tar -xzf codegraph.tar.gz --no-same-owner -C /opt/codegraph/versions; \
+    mv /opt/codegraph/versions/codegraph-linux-x64 "/opt/codegraph/versions/${CODEGRAPH_VERSION}"; \
+    ln -s "/opt/codegraph/versions/${CODEGRAPH_VERSION}/bin/codegraph" /usr/local/bin/codegraph; \
+    rm codegraph.tar.gz; \
+    codegraph --version
+
 # Rust, system-wide but owned by pn (uid 1000) so cargo install / rustup target add work
 # when Hermes runs the container as the host user.
 ENV RUSTUP_HOME=/usr/local/rustup \
