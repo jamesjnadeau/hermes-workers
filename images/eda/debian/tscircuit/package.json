@@ -1,0 +1,15 @@
+{
+  "name": "refgear-playclock-watch-board",
+  "version": "0.0.0",
+  "private": true,
+  "description": "refGear Playclock Watch PCB - tscircuit sources",
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsci build elec/src/playclock.circuit.tsx",
+    "check": "./checks/run.sh"
+  },
+  "dependencies": {
+    "@tscircuit/cli": "^0.1.1986",
+    "bun": "^1.4.0"
+  }
+}

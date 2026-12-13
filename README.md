@@ -11,6 +11,7 @@ job needs. GitHub Actions builds them, tests them and publishes them to GHCR eve
 | `ghcr.io/jamesjnadeau/hermes-workers/default:debian` | `nousresearch/hermes-sandbox:desktop` | gh, Rust (rustup stable + rustfmt, clippy), sqlite3, pandoc, poppler-utils, mikefarah yq, shellcheck, make, cmake, [CodeGraph](https://github.com/colbymchenry/codegraph) (pinned, checksum-verified) | yes |
 | `ghcr.io/jamesjnadeau/hermes-workers/dev:debian` | `default:debian` | git authenticates to GitHub through `gh`, using a token from the environment | yes |
 | `hermes-workers/playdate:debian` | `dev:debian` | Playdate SDK, `gcc-arm-none-eabi` + newlib, WebKitGTK for the simulator | **no, local build only** ([why](#playdate)) |
+| `hermes-workers/eda:debian` | `dev:debian` | KiCad 10 (from Debian testing, pinned), [Konnect-EDA](https://github.com/Orchis-ai-LLC/Konnect-EDA) KiCad MCP server (pinned, checksum-verified), tscircuit `tsci` + `bun`, PyYAML | **no, local build only** ([why](#eda)) |
 
 All images share these traits:
 - user `pn` (1000:1000), home `/var/lib/pn` (see below), `CMD ["sleep","infinity"]` and no entrypoint;
@@ -125,6 +126,27 @@ icons) isn't run, so a USB-connected Playdate isn't set up. If the build fails t
 
 CI builds this image with `INSTALL_SDK=0` and tests it without the SDK, so the Dockerfile keeps
 working.
+
+## EDA
+
+`eda:debian` is for electronics projects. It is never pushed: Konnect-EDA's licence asks that its downloads
+are not passed on. Build it on the Hermes host (it uses the published `dev:debian` as parent):
+
+```bash
+docker buildx bake --load eda-debian
+scripts/test-image.sh eda-debian
+```
+
+- **KiCad 10** (`kicad`, `kicad-cli`, symbols, footprints) comes from Debian testing through apt pinning,
+  because trixie only has 9.0. That upgrades libc6, libstdc++ and python3 in the image. The forky source is
+  removed afterwards. 3D models are left out (>1 GB); add `--set eda-debian.args.WITH_3D=1`.
+- **Konnect-EDA** is `/usr/local/bin/konnect`, an MCP stdio server. Schematic tools work headless; PCB tools
+  need KiCad running on the VNC desktop with its API enabled. Bump `KONNECT_VERSION` and `KONNECT_SHA256`
+  (the release asset's digest) together. 1.0 will require a free licence key (`konnect license install`).
+- **tscircuit**: global `tsci` and `bun`, pinned. Projects that run `npm install` use their own pinned copies.
+- Screen control (VNC, xfce4, cua-driver) is inherited from the Nous desktop base; nothing extra is installed.
+- Konnect runs inside the sandbox, so a sandboxed profile cannot reach it as a Hermes `mcp_servers` entry (those
+  run in the Hermes container). The agent runs `konnect` from its terminal instead.
 
 ## Building and testing locally
 

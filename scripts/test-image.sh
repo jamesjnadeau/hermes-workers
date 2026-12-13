@@ -16,7 +16,7 @@ registry=${REGISTRY:-ghcr.io/jamesjnadeau/hermes-workers}
 root=$(cd "$(dirname "$0")/.." && pwd)
 
 case "$target" in
-  playdate-*) ref="hermes-workers/$image:$distro" ;;  # local-only, never in the registry
+  playdate-*|eda-*) ref="hermes-workers/$image:$distro" ;;  # local-only, never in the registry
   *)          ref="$registry/$image:$distro" ;;
 esac
 

@@ -58,3 +58,15 @@ target "playdate-debian" {
 group "ci" {
   targets = ["default-debian", "dev-debian", "playdate-debian"]
 }
+
+# EDA (KiCad 10 + Konnect-EDA + tscircuit): built locally only, never pushed (Konnect-EDA's
+# licence asks that its downloads are not passed on). Parent is the published dev:debian; not in
+# the CI groups.
+variable "EDA_PARENT" { default = "docker-image://ghcr.io/jamesjnadeau/hermes-workers/dev:debian" }
+
+target "eda-debian" {
+  inherits = ["_common"]
+  context  = "images/eda/debian"
+  contexts = { parent = EDA_PARENT }
+  tags     = ["hermes-workers/eda:debian"]
+}
