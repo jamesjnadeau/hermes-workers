@@ -8,7 +8,7 @@ job needs. GitHub Actions builds them, tests them and publishes them to GHCR eve
 
 | Image | Built on | Adds | Published |
 |---|---|---|---|
-| `ghcr.io/jamesjnadeau/hermes-workers/default:debian` | `nousresearch/hermes-sandbox:desktop` | gh, Rust (rustup stable + rustfmt, clippy), sqlite3, pandoc, poppler-utils, mikefarah yq, shellcheck, make, cmake, [CodeGraph](https://github.com/colbymchenry/codegraph) (pinned, checksum-verified) | yes |
+| `ghcr.io/jamesjnadeau/hermes-workers/default:debian` | `nousresearch/hermes-sandbox:desktop` | gh, Rust (rustup stable + rustfmt, clippy), sqlite3, pandoc, poppler-utils, mikefarah yq, shellcheck, make, cmake, [CodeGraph](https://github.com/colbymchenry/codegraph) and [OfficeCLI](https://github.com/iOfficeAI/OfficeCLI) (both pinned, checksum-verified) | yes |
 | `ghcr.io/jamesjnadeau/hermes-workers/dev:debian` | `default:debian` | git authenticates to GitHub through `gh`, using a token from the environment | yes |
 | `hermes-workers/playdate:debian` | `dev:debian` | Playdate SDK, `gcc-arm-none-eabi` + newlib, WebKitGTK for the simulator | **no, local build only** ([why](#playdate)) |
 
@@ -97,6 +97,15 @@ from the `codegraph:codegraph` skill in the
 plugin to the profile and the one-line `SOUL.md` mention from its README. To bump it, change
 `CODEGRAPH_VERSION` and `CODEGRAPH_SHA256` (the `codegraph-linux-x64.tar.gz` line of the
 release's `SHA256SUMS`) in `images/default/debian/Dockerfile`.
+
+## OfficeCLI
+
+`default:debian` (and so `dev` and `playdate`) has `officecli` on PATH for creating, reading and
+editing `.docx`, `.xlsx` and `.pptx` files. `officecli view <file> screenshot` needs a Chromium on
+PATH, so `/usr/local/bin/chromium` is a small wrapper around the Playwright Chromium (adds
+`--no-sandbox`). Agents learn the commands from the `officecli` skill (`officecli load_skill`).
+To bump it, change `OFFICECLI_VERSION` and `OFFICECLI_SHA256` (the `officecli-linux-x64` line of
+the release's `SHA256SUMS`) in `images/default/debian/Dockerfile`, and the version in `test.sh`.
 
 ## Playdate
 

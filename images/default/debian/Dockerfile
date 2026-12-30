@@ -47,6 +47,25 @@ RUN set -eux; \
     rm codegraph.tar.gz; \
     codegraph --version
 
+# OfficeCLI: create/read/edit .docx/.xlsx/.pptx from the shell (single self-contained .NET binary).
+# Checksum-pinned; hash: release SHA256SUMS line `officecli-linux-x64`. Its skill is in the Hermes
+# shared skills, not here. `view ... screenshot` shells out to a Chromium found on PATH, so
+# /usr/local/bin/chromium wraps the Playwright Chromium (--no-sandbox: no setuid helper in a container).
+ARG OFFICECLI_VERSION=v1.0.169
+ARG OFFICECLI_SHA256=e3649bbb9123e59fe5cb570374a7a4c5b97b0f268ad61f78f2aa8fc9c13e7435
+RUN set -eux; \
+    cd /tmp; \
+    curl -fsSL -o officecli \
+      "https://github.com/iOfficeAI/OfficeCLI/releases/download/${OFFICECLI_VERSION}/officecli-linux-x64"; \
+    echo "${OFFICECLI_SHA256}  officecli" | sha256sum -c -; \
+    install -m 755 officecli /usr/local/bin/officecli; \
+    rm officecli; \
+    printf '%s\n' '#!/bin/sh' \
+      'c=$(ls -d /opt/playwright/chromium-*/chrome-linux*/chrome 2>/dev/null | head -1)' \
+      '[ -n "$c" ] || { echo "chromium: Playwright Chromium not found" >&2; exit 127; }' \
+      'exec "$c" --no-sandbox "$@"' > /usr/local/bin/chromium; \
+    chmod 755 /usr/local/bin/chromium
+
 # Rust, system-wide but owned by pn (uid 1000) so cargo install / rustup target add work
 # when Hermes runs the container as the host user.
 ENV RUSTUP_HOME=/usr/local/rustup \

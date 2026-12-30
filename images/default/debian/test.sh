@@ -30,4 +30,8 @@ run "no github token"      test -z "${GITHUB_TOKEN:-}${GH_TOKEN:-}"
 run "codegraph is pinned"    sh -c 'codegraph --version | grep -qx 1.6.7'
 run "codegraph indexes code" sh -c 'd=$(mktemp -d) && cd "$d" && git init -q . && printf "int answer(void){return 42;}\\nint caller(void){return answer()+1;}\\n" > a.c && codegraph init --local-only --yes >/dev/null 2>&1 && codegraph callers answer | grep -q caller && ! git status --short | grep -q codegraph'
 
+run "officecli is pinned"  sh -c 'officecli --version | grep -q 1.0.169'
+run "officecli docx/xlsx/pptx" sh -c 'd=$(mktemp -d) && cd "$d" && export HOME="$d" && officecli create a.docx >/dev/null && officecli add a.docx /body --type paragraph --prop text="Hello" >/dev/null && officecli view a.docx text | grep -q Hello && officecli create b.xlsx >/dev/null && officecli set b.xlsx /Sheet1/A1 --prop value=3 >/dev/null && officecli set b.xlsx /Sheet1/A2 --prop formula="=A1*2" >/dev/null && officecli get b.xlsx /Sheet1/A2 --json | grep -q "\"text\": \"6\"" && officecli create c.pptx >/dev/null && officecli add c.pptx / --type slide --prop title=Hi >/dev/null && officecli view c.pptx outline | grep -q Hi'
+run "officecli screenshot" sh -c 'd=$(mktemp -d) && cd "$d" && export HOME="$d" && officecli create c.pptx >/dev/null && officecli add c.pptx / --type slide --prop title=Hi >/dev/null && officecli view c.pptx screenshot -o s.png >/dev/null 2>&1; test -s s.png'
+
 _maybe_finish "$@"
